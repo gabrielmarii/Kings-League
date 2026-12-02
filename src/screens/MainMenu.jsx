@@ -16,7 +16,7 @@ export default function MainMenu({ onNewGame, onContinue, hasSave }) {
           <button className="btn btn-lg" disabled title="Em breve">Carregar jogo</button>
           <button className="btn btn-lg" disabled title="Em breve">Opções</button>
         </nav>
-        <footer className="menu-foot">v0.1 · protótipo de interface · dados fictícios</footer>
+        <footer className="menu-foot">v0.2 · simulação de partidas · dados fictícios</footer>
       </div>
     </div>
   );

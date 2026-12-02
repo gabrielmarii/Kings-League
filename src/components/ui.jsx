@@ -57,7 +57,7 @@ export function Bar({ value, max = 100 }) {
 export function Form({ list }) {
   return (
     <span className="form">
-      {list.map((f, i) => (
+      {list.slice(-5).map((f, i) => (
         <span key={i} className={`form-chip f-${f}`} title={{ V: 'Vitória', VP: 'Vitória nos pênaltis', DP: 'Derrota nos pênaltis', D: 'Derrota' }[f]}>
           {f}
         </span>

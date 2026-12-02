@@ -1,25 +1,8 @@
 import { useState } from 'react';
 import { squadOf } from '../data/players.js';
-import { FORMATIONS, MENTALITY, PRESSING, TEMPO, SECRET_CARDS, autoLineup } from '../data/tactics.js';
+import { FORMATIONS, MENTALITY, PRESSING, TEMPO, SECRET_CARDS, autoLineup, fitOf } from '../data/tactics.js';
 import { teamById } from '../data/teams.js';
 import { Panel, Rating, PosTag } from '../components/ui.jsx';
-
-// Quais posições se encaixam bem em cada vaga do campo.
-const FIT = {
-  GOL: ['GOL'],
-  ZAG: ['ZAG'],
-  ALA: ['ALA'],
-  VOL: ['VOL', 'MEI'],
-  MEI: ['MEI', 'VOL'],
-  ATA: ['ATA'],
-};
-const PARTIAL = { ZAG: ['ALA', 'VOL'], ALA: ['ZAG', 'MEI'], VOL: ['ZAG'], MEI: ['ATA', 'ALA'], ATA: ['MEI'] };
-
-function fitOf(slot, pos) {
-  if (FIT[slot].includes(pos)) return 'good';
-  if (PARTIAL[slot]?.includes(pos)) return 'partial';
-  return 'bad';
-}
 
 export default function Lineup({ clubId, tactics, setTactics }) {
   const [selected, setSelected] = useState(null); // { kind: 'slot', index } | { kind: 'bench', id }
