@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { SEASON, PLAYED_ROUNDS, fmtDate, fmtTime } from '../data/season.js';
+import { fmtDate, fmtTime } from '../data/season.js';
 import { Panel, TeamName } from '../components/ui.jsx';
 
-export default function Fixtures({ clubId }) {
+export default function Fixtures({ clubId, season, onOpenMatch }) {
   const [mode, setMode] = useState('meu');
-  const [round, setRound] = useState(PLAYED_ROUNDS + 1);
-  const rounds = Math.max(...SEASON.matches.map((m) => m.round));
+  const rounds = season.totalRounds;
+  const [round, setRound] = useState(season.currentRound ?? rounds);
 
-  const myMatches = SEASON.matches.filter((m) => m.home === clubId || m.away === clubId);
-  const roundMatches = SEASON.matches.filter((m) => m.round === round);
+  const myMatches = season.matches.filter((m) => m.home === clubId || m.away === clubId);
+  const roundMatches = season.matches.filter((m) => m.round === round);
+  // Jogos simulados têm relatório com eventos; os iniciais só têm placar.
+  const hasReport = (m) => !!m.result?.events;
+  const rowProps = (m) => (hasReport(m) ? { onClick: () => onOpenMatch(m.id), title: 'Ver resumo da partida', style: { cursor: 'pointer' } } : {});
 
   const Score = ({ m }) =>
     m.result ? (
@@ -44,7 +47,7 @@ export default function Fixtures({ clubId }) {
           <thead><tr><th>Rod.</th><th>Data</th><th className="right">Mandante</th><th className="center">Placar</th><th>Visitante</th><th /></tr></thead>
           <tbody>
             {myMatches.map((m) => (
-              <tr key={m.id} className={!m.result && m.round === PLAYED_ROUNDS + 1 ? 'next-row' : ''}>
+              <tr key={m.id} className={!m.result && m.round === season.currentRound ? 'next-row' : ''} {...rowProps(m)}>
                 <td>{m.round}ª</td>
                 <td className="muted">{fmtDate(m.date)}</td>
                 <td className="right"><TeamName teamId={m.home} highlight={clubId} /></td>
@@ -66,7 +69,7 @@ export default function Fixtures({ clubId }) {
           <table className="dt fixtures">
             <tbody>
               {roundMatches.map((m) => (
-                <tr key={m.id} className={m.home === clubId || m.away === clubId ? 'mine-row' : ''}>
+                <tr key={m.id} className={m.home === clubId || m.away === clubId ? 'mine-row' : ''} {...rowProps(m)}>
                   <td className="right"><TeamName teamId={m.home} highlight={clubId} /></td>
                   <td className="center"><Score m={m} /></td>
                   <td><TeamName teamId={m.away} highlight={clubId} /></td>

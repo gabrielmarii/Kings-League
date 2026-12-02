@@ -1,12 +1,12 @@
 import { PLAYERS } from '../data/players.js';
-import { SEASON, computeTable } from '../data/season.js';
+import { computeTable } from '../data/season.js';
 import { Panel, TeamName, Form } from '../components/ui.jsx';
 
-export default function LeagueTable({ clubId }) {
-  const table = computeTable(SEASON.matches);
-  const scorers = Object.entries(SEASON.scorers)
+export default function LeagueTable({ clubId, season }) {
+  const table = computeTable(season.matches);
+  const scorers = Object.entries(season.scorers)
     .map(([id, g]) => ({ p: PLAYERS.find((x) => x.id === id), g }))
-    .sort((a, b) => b.g - a.g)
+    .sort((a, b) => b.g - a.g || (season.assists[b.p.id] ?? 0) - (season.assists[a.p.id] ?? 0))
     .slice(0, 10);
 
   return (
@@ -58,13 +58,14 @@ export default function LeagueTable({ clubId }) {
 
       <Panel title="Artilharia">
         <table className="dt">
-          <thead><tr><th className="num">#</th><th>Jogador</th><th>Clube</th><th className="num">Gols</th></tr></thead>
+          <thead><tr><th className="num">#</th><th>Jogador</th><th>Clube</th><th className="num" title="Assistências">Ast</th><th className="num">Gols</th></tr></thead>
           <tbody>
             {scorers.map(({ p, g }, i) => (
               <tr key={p.id} className={p.teamId === clubId ? 'mine-row' : ''}>
                 <td className="num">{i + 1}</td>
                 <td>{p.name}</td>
                 <td><TeamName teamId={p.teamId} short /></td>
+                <td className="num muted">{season.assists[p.id] ?? 0}</td>
                 <td className="num"><strong>{g}</strong></td>
               </tr>
             ))}

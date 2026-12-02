@@ -61,3 +61,22 @@ export function autoLineup(formation, squad) {
     return free.splice(idx, 1)[0].id;
   });
 }
+
+// Quais posições se encaixam bem em cada vaga do campo.
+const FIT = {
+  GOL: ['GOL'],
+  ZAG: ['ZAG'],
+  ALA: ['ALA'],
+  VOL: ['VOL', 'MEI'],
+  MEI: ['MEI', 'VOL'],
+  ATA: ['ATA'],
+};
+const PARTIAL = { ZAG: ['ALA', 'VOL'], ALA: ['ZAG', 'MEI'], VOL: ['ZAG'], MEI: ['ATA', 'ALA'], ATA: ['MEI'] };
+
+export function fitOf(slot, pos) {
+  if (FIT[slot].includes(pos)) return 'good';
+  if (PARTIAL[slot]?.includes(pos)) return 'partial';
+  return 'bad';
+}
+
+export const FIT_FACTOR = { good: 1, partial: 0.92, bad: 0.75 };

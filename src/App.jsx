@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import MainMenu from './screens/MainMenu.jsx';
 import ClubSelect from './screens/ClubSelect.jsx';
 import Home from './screens/Home.jsx';
@@ -6,10 +6,12 @@ import Squad from './screens/Squad.jsx';
 import Lineup from './screens/Lineup.jsx';
 import LeagueTable from './screens/LeagueTable.jsx';
 import Fixtures from './screens/Fixtures.jsx';
+import MatchDay from './screens/MatchDay.jsx';
 import { teamById } from './data/teams.js';
 import { squadOf } from './data/players.js';
 import { autoLineup } from './data/tactics.js';
-import { CURRENT_DATE, SEASON, computeTable } from './data/season.js';
+import { computeTable } from './data/season.js';
+import { seasonState, simulateRound } from './engine/season.js';
 import { Crest } from './components/ui.jsx';
 
 const SAVE_KEY = 'kings-manager-save-v1';
@@ -47,6 +49,9 @@ export default function App() {
   const [screen, setScreen] = useState('menu');
   const [view, setView] = useState('home');
   const [toast, setToast] = useState(null);
+  const [matchView, setMatchView] = useState(null); // { matchId, live }
+  const played = save?.played;
+  const season = useMemo(() => seasonState(played ?? {}), [played]);
 
   useEffect(() => {
     try {
@@ -71,7 +76,7 @@ export default function App() {
       <ClubSelect
         onBack={() => setScreen('menu')}
         onConfirm={(clubId, manager) => {
-          setSave({ clubId, manager, tactics: newTactics(clubId) });
+          setSave({ clubId, manager, tactics: newTactics(clubId), played: {} });
           setView('home');
           setScreen('game');
         }}
@@ -81,8 +86,21 @@ export default function App() {
 
   const { clubId, manager, tactics } = save;
   const club = teamById(clubId);
-  const pos = computeTable(SEASON.matches).findIndex((r) => r.teamId === clubId) + 1;
+  const pos = computeTable(season.matches).findIndex((r) => r.teamId === clubId) + 1;
   const go = (v) => setView(v);
+  const openMatch = (matchId) => { setMatchView({ matchId, live: false }); setView('match'); };
+
+  // Botão Continuar: simula a rodada inteira e abre o jogo do seu clube.
+  function advance() {
+    if (view === 'match') return setView('home');
+    if (!season.currentRound) return setToast('Fase regular encerrada! Os playoffs chegam em uma próxima etapa do jogo.');
+    const results = simulateRound(season, clubId, tactics);
+    setSave({ ...save, played: { ...(save.played ?? {}), ...results } });
+    const mine = season.matches.find((m) => m.round === season.currentRound && (m.home === clubId || m.away === clubId));
+    setMatchView({ matchId: mine.id, live: true });
+    setView('match');
+  }
+
   const setTactics = (t) => setSave({ ...save, tactics: t });
 
   return (
@@ -120,19 +138,30 @@ export default function App() {
           </div>
           <div className="topbar-right">
             <span className="date">
-              {longDate(CURRENT_DATE)}
+              {longDate(season.date)}
             </span>
-            <button className="btn btn-primary btn-continue" onClick={() => setToast('A simulação de partidas chega na próxima etapa do jogo.')}>
-              Continuar ▶
+            <button className="btn btn-primary btn-continue" onClick={advance}>
+              {view === 'match' ? 'Voltar ao início ▶' : season.currentRound ? `Jogar ${season.currentRound}ª rodada ▶` : 'Continuar ▶'}
             </button>
           </div>
         </header>
         <main className="content">
-          {view === 'home' && <Home clubId={clubId} manager={manager} go={go} />}
-          {view === 'squad' && <Squad clubId={clubId} lineupIds={tactics.slots} />}
+          {view === 'home' && <Home clubId={clubId} manager={manager} go={go} season={season} onOpenMatch={openMatch} />}
+          {view === 'squad' && <Squad clubId={clubId} lineupIds={tactics.slots} season={season} />}
           {view === 'lineup' && <Lineup clubId={clubId} tactics={tactics} setTactics={setTactics} />}
-          {view === 'table' && <LeagueTable clubId={clubId} />}
-          {view === 'fixtures' && <Fixtures clubId={clubId} />}
+          {view === 'table' && <LeagueTable clubId={clubId} season={season} />}
+          {view === 'fixtures' && <Fixtures clubId={clubId} season={season} onOpenMatch={openMatch} />}
+          {view === 'match' && matchView && (
+            <MatchDay
+              key={matchView.matchId}
+              season={season}
+              matchId={matchView.matchId}
+              clubId={clubId}
+              live={matchView.live}
+              onClose={() => go('home')}
+              onTable={() => go('table')}
+            />
+          )}
         </main>
       </div>
       {toast && <div className="toast">{toast}</div>}

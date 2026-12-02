@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { squadOf, POSITIONS, ATTR_LABELS } from '../data/players.js';
-import { SEASON } from '../data/season.js';
 import { Panel, Rating, Bar, PosTag, money } from '../components/ui.jsx';
 
 const COLS = [
@@ -12,20 +11,21 @@ const COLS = [
   { key: 'fitness', label: 'Condição', num: true },
   { key: 'morale', label: 'Moral', num: true },
   { key: 'goals', label: 'Gols', num: true },
+  { key: 'assists', label: 'Ast', num: true },
   { key: 'value', label: 'Valor', num: true },
   { key: 'salary', label: 'Salário', num: true },
 ];
 
 const POS_ORDER = ['GOL', 'ZAG', 'ALA', 'VOL', 'MEI', 'ATA'];
 
-export default function Squad({ clubId, lineupIds }) {
+export default function Squad({ clubId, lineupIds, season }) {
   const [sort, setSort] = useState({ key: 'pos', dir: 1 });
   const [selId, setSelId] = useState(null);
   const [filter, setFilter] = useState('Todos');
 
   const squad = useMemo(
-    () => squadOf(clubId).map((p) => ({ ...p, goals: SEASON.scorers[p.id] ?? 0 })),
-    [clubId]
+    () => squadOf(clubId).map((p) => ({ ...p, goals: season.scorers[p.id] ?? 0, assists: season.assists[p.id] ?? 0 })),
+    [clubId, season]
   );
 
   const rows = useMemo(() => {
@@ -83,6 +83,7 @@ export default function Squad({ clubId, lineupIds }) {
                   <td className="num"><span className="mini-bar"><Bar value={p.fitness} /></span>{p.fitness}%</td>
                   <td className="num">{p.morale >= 85 ? 'Ótima' : p.morale >= 70 ? 'Boa' : p.morale >= 60 ? 'Regular' : 'Baixa'}</td>
                   <td className="num">{p.goals}</td>
+                  <td className="num">{p.assists}</td>
                   <td className="num">{money(p.value)}</td>
                   <td className="num">{money(p.salary)}/m</td>
                 </tr>
@@ -113,6 +114,7 @@ export default function Squad({ clubId, lineupIds }) {
             <dt>Valor de mercado</dt><dd>{money(sel.value)}</dd>
             <dt>Salário</dt><dd>{money(sel.salary)}/mês</dd>
             <dt>Gols na temporada</dt><dd>{sel.goals}</dd>
+            <dt>Assistências</dt><dd>{sel.assists}</dd>
           </dl>
         </Panel>
       )}
